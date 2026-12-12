@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-backend
+  namespace: medgemma-dev
+  labels:
+    app: rag-backend
+    environment: dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rag-backend
+  template:
+    metadata:
+      labels:
+        app: rag-backend
+        environment: dev
+    spec:
+      containers:
+        - name: rag-backend
+          image: ghcr.io/rag-medgemma2/medgemma2-backend:dev-latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: LLM_BASE_URL
+              value: http://host.docker.internal:11434/v1
+            - name: LLM_API_KEY
+              value: ollama
+            - name: CHAT_MODEL
+              value: medgemma2:e4b
+            - name: EMBEDDING_MODEL
+              value: bge-m3
+            - name: DATABASE_URL
+              value: postgresql://postgres:postgres@pgvector-service:5432/ragdb
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: medgemma-dev
+  labels:
+    app: rag-backend
+    environment: dev
+spec:
+  type: ClusterIP
+  selector:
+    app: rag-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
