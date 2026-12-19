@@ -6,13 +6,13 @@ GitOps declarative Kubernetes manifests and ArgoCD `Application` definitions for
 
 ```text
 GitHub Actions (Medgemma2-backend / Medgemma2-frontend)
-  ├── push to `develop` -> build/push GHCR (`dev-<sha>`, `dev-latest`) -> update `dev/*.yaml`
-  └── push to `main`    -> build/push GHCR (`prod-<sha>`, `prod-latest`) -> update `prod/*.yaml`
+  ├── push to `develop` -> CI + CodeQL -> GHCR (`dev-<sha>`, `dev-latest`)  -> update `dev/*.yaml`  on `Medgemma2-gitops@develop`
+  └── push to `main`    -> CI + CodeQL -> GHCR (`prod-<sha>`, `prod-latest`) -> update `prod/*.yaml` on `Medgemma2-gitops@main`
                                                                                │
                                                                                ▼
-                                                     ArgoCD (watches `Medgemma2-gitops` @ `main`)
-                                                       ├── `medgemma-rag-dev`  -> `medgemma-dev`  (UI :3001)
-                                                       └── `medgemma-rag-prod` -> `medgemma-prod` (UI :3000)
+                                                     ArgoCD (`argocd/applications.yaml`)
+                                                       ├── `medgemma-rag-dev`  (`targetRevision: develop`) -> `medgemma-dev`  Pods (UI :3001)
+                                                       └── `medgemma-rag-prod` (`targetRevision: main`)    -> `medgemma-prod` Pods (UI :3000)
                                                                                │
                                                                                ▼
                                                 Windows Host Ollama (`http://host.docker.internal:11434/v1`)

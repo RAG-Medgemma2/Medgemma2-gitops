@@ -1,0 +1,66 @@
+name: GitOps Manifest Validation
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+# Cancel outdated CI runs when new commits are pushed to the same PR/branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-manifests:
+    name: Validate Kubernetes & ArgoCD YAML
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Validate all Kubernetes & ArgoCD manifests
+        run: |
+          python3 - <<'EOF'
+          import glob, yaml
+
+          files = sorted(glob.glob("**/*.yaml", recursive=True))
+          assert files, "No YAML manifests found."
+
+          for path in files:
+              with open(path, encoding="utf-8") as fh:
+                  docs = list(yaml.safe_load_all(fh))
+              assert docs and all(isinstance(d, dict) for d in docs), f"Invalid YAML in {path}"
+              for doc in docs:
+                  assert "apiVersion" in doc and "kind" in doc and "metadata" in doc, (
+                      f"Missing Kubernetes required fields in {path}: {doc}"
+                  )
+              print(f"OK: {path} ({len(docs)} manifest(s))")
+
+          with open("argocd/applications.yaml", encoding="utf-8") as fh:
+              apps = {a["metadata"]["name"]: a for a in yaml.safe_load_all(fh)}
+          assert apps["medgemma-rag-dev"]["spec"]["source"]["targetRevision"] == "develop"
+          assert apps["medgemma-rag-dev"]["spec"]["destination"]["namespace"] == "medgemma-dev"
+          assert apps["medgemma-rag-prod"]["spec"]["source"]["targetRevision"] == "main"
+          assert apps["medgemma-rag-prod"]["spec"]["destination"]["namespace"] == "medgemma-prod"
+          print("ArgoCD branch-to-environment mapping verified: dev->develop, prod->main")
+          EOF
