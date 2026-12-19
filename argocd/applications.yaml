@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/RAG-Medgemma2/Medgemma2-gitops.git
-    targetRevision: main
+    targetRevision: develop
     path: dev
   destination:
     server: https://kubernetes.default.svc

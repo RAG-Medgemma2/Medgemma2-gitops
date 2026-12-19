@@ -35,6 +35,10 @@ spec:
               value: bge-m3
             - name: DATABASE_URL
               value: postgresql://postgres:postgres@pgvector-service:5432/ragdb
+            - name: JWT_SECRET_KEY
+              value: medgemma2-dev-jwt-secret
+            - name: AUTO_SEED_DEMO
+              value: "true"
           readinessProbe:
             httpGet:
               path: /health
